@@ -1,0 +1,45 @@
+# Checks a repo's GitHub workflows for security issues with zizmor. An org
+# ruleset requires it on the PRs of every fico-dev repo but this one and
+# homebrew-tap, from this repo's main. Here it runs as an ordinary workflow,
+# from the PR's own copy, so a change to it is tried before it merges.
+name: zizmor
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Cancels a run when a newer commit is pushed to the same PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-sudo-and-containers: true
+          allowed-endpoints: >
+            api.github.com:443
+            files.pythonhosted.org:443
+            github.com:443
+            pypi.org:443
+
+      - name: git clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Without a `version`, the action installs the zizmor its pinned commit
+      # locks, by hash, so Dependabot moves zizmor along with the action.
+      - name: check workflows
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
