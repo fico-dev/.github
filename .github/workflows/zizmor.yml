@@ -36,9 +36,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # zizmor fails when a repo has nothing for it to read: no workflow,
+      # action or Dependabot config. Such a repo passes.
+      - name: find what to check
+        id: find
+        run: |
+          if git ls-files -- ':(glob).github/workflows/*.y*ml' ':(glob)**/action.y*ml' \
+              ':(glob).github/dependabot.y*ml' | grep -q .; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing for zizmor to check: no workflow, action or Dependabot config."
+          fi
+
       # Without a `version`, the action installs the zizmor its pinned commit
       # locks, by hash, so Dependabot moves zizmor along with the action.
       - name: check workflows
+        if: steps.find.outputs.any == 'true'
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           advanced-security: false
